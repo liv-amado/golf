@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golf organizer</title>
+<meta name="description" content="Golf events, tee groups, scores and the money list.">
+<meta name="theme-color" content="#0f5132">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Golf">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1710);--ink:light-dark(#10211a,#e6eee8);--mute:light-dark(#53665b,#9db3a5);--line:light-dark(#dbe4dc,#22382b);--soft:light-dark(#f0f5f0,#122319);--green:#0e5a34;--green2:light-dark(#0e5a34,#3fae6f);--flag:#e5432a;--sand:#f2d98d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}
+header{background:var(--green);color:#fff}
+.top{max-width:1100px;margin:0 auto;padding:22px 16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+.top h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800}
+.top p{margin:6px 0 14px;color:#cfe6d6}
+.top svg{width:min(260px,34vw);height:auto;display:block}
+nav{max-width:1100px;margin:0 auto;padding:0 12px;display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#e3f1e7;text-decoration:none;padding:12px 14px;border-radius:10px 10px 0 0;font-weight:600}
+nav a.on{background:var(--bg);color:var(--ink)}
+nav .who{margin-left:auto;align-self:center;color:#cfe6d6;font-size:14px;padding:0 6px}
+main{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:32px;line-height:1.1;margin:0}
+h2{font-size:20px;margin:28px 0 10px}
+h3{margin:0;font-size:18px}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button.pri,.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+button.yes{background:var(--green);border-color:var(--green);color:#fff}
+button.no{background:var(--flag);border-color:var(--flag);color:#fff}
+button.ghost{background:none}
+button.small{min-height:36px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:44px;width:100%}
+textarea{min-height:180px;resize:vertical}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2 .full{grid-column:1/-1}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:0 14px}
+#q,.search{margin:4px 0 8px}
+.cards{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:14px;color:inherit;text-decoration:none;background:var(--bg)}
+.card:hover{border-color:var(--green2)}
+.date{background:var(--green);color:#fff;border-radius:10px;text-align:center;padding:6px 0;line-height:1.1}
+.date b{display:block;font-size:24px}.date span{font-size:13px}
+.card p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.pill{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.pill.in{background:var(--green);color:#fff}.pill.wait{background:var(--sand);color:#3a2e05}.pill.out{background:var(--flag);color:#fff}
+.empty{color:var(--mute);padding:24px 0}
+.hero{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:6px}
+.hero .meta{color:var(--mute);margin:6px 0}
+.notes{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:10px 14px;margin:10px 0}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin:16px 0}
+.tabs button{border:0;border-radius:10px 10px 0 0;background:none;color:var(--mute)}
+.tabs button.on{background:var(--soft);color:var(--ink);box-shadow:inset 0 -3px 0 var(--green2)}
+.rsvp{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px;border-radius:14px;background:var(--soft);margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td input{min-height:38px;padding:5px 8px;width:5.5em;text-align:right}
+tfoot td{font-weight:800;border-bottom:0}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.grp{border:1px solid var(--line);border-radius:14px;padding:12px}
+.grp h3{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin-bottom:6px}
+.grp h3 span{color:var(--green2)}
+.grp ul{list-style:none;margin:0;padding:0}
+.grp li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.grp li select{width:auto;min-height:36px;padding:3px 6px;font-size:14px}
+.grp.un{border-style:dashed}
+.warn{color:var(--flag);font-weight:600}
+.note{font-size:14px;color:var(--mute)}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0}
+.first td:first-child{font-weight:800;color:var(--green2)}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(5,20,12,.55)}
+dialog form{padding:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:9;max-width:90vw}
+details summary{cursor:pointer;font-weight:600}
+@media(max-width:600px){.top svg{display:none}.top{grid-template-columns:1fr}nav .who{display:none}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td input{text-align:left}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div><h1>Golf organizer</h1><p>Events, tee groups, scores and the money list.</p></div>
+  <svg viewBox="0 0 260 110" aria-hidden="true"><ellipse cx="140" cy="92" rx="118" ry="16" fill="#3fae6f"/><ellipse cx="140" cy="92" rx="78" ry="9" fill="#5cc585"/><ellipse cx="62" cy="96" rx="26" ry="6" fill="#f2d98d"/><ellipse cx="168" cy="91" rx="7" ry="2.4" fill="#06301b"/><rect x="166" y="14" width="3" height="78" fill="#f5f5f0"/><path d="M169 14 L210 26 L169 38 Z" fill="#e5432a"/><circle cx="118" cy="88" r="4.5" fill="#fff"/></svg>
+ </div>
+ <nav>
+  <a href="#events" data-nav="events">Events</a>
+  <a href="#league" data-nav="league">League table</a>
+  <a href="#players" data-nav="players">Players</a>
+  <a href="#me" data-nav="me">My profile</a>
+  <a href="#defaults" data-nav="defaults" id="navdef" hidden>Defaults</a>
+  <span class="who" id="who"></span>
+ </nav>
+</header>
+<main id="main"><p class="empty">Connecting…</p></main>
+<dialog id="dlg"><form id="dlgf" method="dialog"></form></dialog>
+<div id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script>
+{
+const APP_URL=location.origin+location.pathname;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let pmf='',db=null,sb=null,myEmail='',isAdm=false,me=null,isOwner=false,canEdit=false,pending=false,rankNet=false,q='',pq='',year=String(new Date().getFullYear());
+const S={defaults:{},events:{},players:{},contacts:{},config:{admins:[]},rules:{first:[],last:[],pairs:[]},le:false,lp:false,err:''};
+const fullName=p=>p?((p.first||'')+' '+(p.last||'')).trim():'';
+const mails=c=>[c&&c.email,c&&c.email2].map(x=>(x||'').trim()).filter(Boolean);
+const byName=(a,b)=>pname(a).localeCompare(pname(b));
+let view={name:'events',id:null,tab:'field'},sub='playing';
+
+const isSF=e=>(e.format||'stableford')==='stableford';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dObj=d=>new Date((d||'2000-01-01')+'T12:00:00');
+const fmtDate=d=>d?dObj(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'';
+const fmtTime=t=>{if(!t)return'';const[h,m]=t.split(':').map(Number);const d=new Date(2000,0,1,h,m);return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const addMin=(t,m)=>{const[h,mm]=(t||'08:00').split(':').map(Number);const x=h*60+mm+m;return pad(Math.floor(x/60)%24)+':'+pad(x%60)};
+const money=n=>'$'+(+n||0).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pname=p=>{if(!p)return'Unknown player';const n=((p.first||'')+' '+(p.last||'')).trim(),k=(p.nick||'').trim();return n?(k?n+' ('+k+')':n):(k||'Unnamed player')};
+const hcp=p=>p&&p.handicap!=null&&p.handicap!==''?+p.handicap:null;
+const gross=s=>s==null?null:typeof s==='object'?num(s.g):num(s);
+const ME_KEY='golf-me';
+const mid=()=>{let p=null;try{p=localStorage.getItem(ME_KEY)}catch{}if(p&&S.players[p])return p;return null};
+const setMid=p=>{try{p?localStorage.setItem(ME_KEY,p):localStorage.removeItem(ME_KEY)}catch{}};
+const admin=()=>isOwner||isAdm;
+
+function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',3200)}
+async function save(fn,ok){try{await fn();if(ok)toast(ok)}catch(e){toast(admin()?"Couldn't save. Check your connection and try again.":"Couldn't save. Only admins can change this.");console.error(e)}}
+
+function field(e){
+ const list=Object.entries(S.players).map(([id,p])=>({id,p,r:(p.rsvp||{})[e.id]})).filter(x=>x.r&&x.r.s);
+ const yes=list.filter(x=>x.r.s==='yes').sort((a,b)=>(a.r.t||0)-(b.r.t||0));
+ const n=Math.max(1,+e.spots||0);
+ return{inn:yes.slice(0,n),wait:yes.slice(n),no:list.filter(x=>x.r.s==='no'),all:list};
+}
+function myStatus(e){const M=mid();if(!M)return null;const f=field(e);
+ if(f.inn.some(x=>x.id===M))return['in',"You're in"];
+ const w=f.wait.findIndex(x=>x.id===M);if(w>=0)return['wait','Waitlist #'+(w+1)];
+ if(f.no.some(x=>x.id===M))return['out','Declined'];return null}
+function sizes(n){if(n<=0)return[];if(n<=4)return[n];if(n===5)return[3,2];const g=Math.ceil(n/4),t=4*g-n;return Array(g-t).fill(4).concat(Array(t).fill(3))}
+
+/* ---------- pages ---------- */
+function profileNudge(){if(mid()||!S.lp)return'';const all=Object.entries(S.players).sort((a,b)=>byName(a[1],b[1]));return`<div class="rsvp"><div style="flex:1 1 260px"><b>Which player are you?</b><div class="note">Pick your name once on this phone or computer. No login needed.</div></div><div class="row" style="flex:1 1 300px"><select id="claim" style="flex:1 1 200px" aria-label="Your name"><option value="">Choose your name…</option>${all.map(([id,p])=>`<option value="${esc(id)}">${esc(pname(p))}</option>`).join('')}</select><button class="pri" data-act="claim">That’s me</button></div></div>`}
+function evText(e){const f=field(e);return[e.venue,e.notes,e.date,fmtDate(e.date),dObj(e.date).toLocaleDateString(undefined,{month:'long'}),...f.inn.concat(f.wait).map(x=>pname(x.p))].join(' ').toLowerCase()}
+function card(e){const f=field(e),st=myStatus(e),d=dObj(e.date);
+ return`<a class="card" href="#e-${esc(e.id)}"><div class="date"><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString(undefined,{month:'short'}))} ${String(d.getFullYear()).slice(2)}</span></div><div><h3>${esc(e.venue||'Untitled event')}</h3><p>${esc(fmtDate(e.date))} · ${esc(fmtTime(e.time))}</p><p>${f.inn.length} of ${esc(e.spots)} in${f.wait.length?' · '+f.wait.length+' on waitlist':''}</p></div>${st&&st[0]!=='in'?`<span class="pill ${st[0]}">${esc(st[1])}</span>`:''}</a>`}
+function eventsList(){
+ const t=today(),ql=q.trim().toLowerCase();
+ const all=Object.values(S.events).filter(e=>!ql||evText(e).includes(ql));
+ const up=all.filter(e=>e.date>=t).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const past=all.filter(e=>e.date<t).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ const pm=ql?Object.entries(S.players).filter(([,p])=>(pname(p)+' '+(p.handicap??'')).toLowerCase().includes(ql)):[];
+ let h=pm.length?`<p class="note">Players matching: ${pm.map(([,p])=>esc(pname(p))).join(', ')} · <a href="#players">see players</a></p>`:'';
+ if(!all.length)return h+`<p class="empty">${ql?'No events match that search.':S.le?'No events yet.'+(admin()?' Create the first one with New event.':' Your organizer has not added any.'):'Loading events…'}</p>`;
+ return h+(up.length?`<h2>Coming up</h2><div class="cards">${up.map(card).join('')}</div>`:'')+(past.length?(()=>{const ms=[...new Set(past.map(e=>(e.date||'').slice(0,7)))].filter(Boolean);const ps=past.filter(e=>!pmf||(e.date||'').startsWith(pmf));return`<div class="bar" style="margin:28px 0 10px"><h2 style="margin:0">Past events</h2><select id="pmf" style="width:auto" aria-label="Filter by month"><option value="">All months</option>${ms.map(m=>`<option value="${m}" ${m===pmf?'selected':''}>${esc(dObj(m+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'}))}</option>`).join('')}</select></div>${ps.length?`<div class="cards">${ps.map(card).join('')}</div>`:'<p class="empty">No past events in that month.</p>'}`})():'');
+}
+function eventsPage(){return`<div class="bar"><h1>Events</h1>${admin()?'<button class="pri" data-act="new-event">New event</button>':''}</div>${profileNudge()}<input id="q" type="search" placeholder="Search venues, notes, dates, months or player names" value="${esc(q)}" aria-label="Search events"><div id="list">${eventsList()}</div>`}
+
+function evPage(){
+ const e=S.events[view.id];
+ if(!e)return`<p class="empty">${S.le?'This event was not found. It may have been deleted.':'Loading…'}</p><a class="btn" href="#events">Back to events</a>`;
+ const ad=admin(),tabs=[['field','Who’s playing'],...(ad?[['invite','Invite']]:[]),['groups','Tee groups'],['scores','Scores & payouts']];
+ if(!tabs.some(t=>t[0]===view.tab))view.tab='field';
+ const body={field:fieldTab,invite:inviteTab,groups:groupsTab,scores:scoresTab}[view.tab](e);
+ return`<p><a href="#events">← All events</a></p><div class="hero"><div class="bar"><h1>${esc(e.venue||'Untitled event')}</h1>${ad?`<div class="row"><button data-act="edit-event">Edit</button><button class="ghost" data-act="del-event">Delete</button></div>`:''}</div>
+ <div class="meta">${esc(fmtDate(e.date))} · first tee ${esc(fmtTime(e.time))} · ${esc(e.spots)} spots${e.tees?' · '+esc(e.tees)+' tees':''}${e.invitedAt?' · invites sent '+esc(new Date(e.invitedAt).toLocaleDateString()):''}</div>${e.notes?`<div class="notes">${esc(e.notes)}</div>`:''}</div>
+ <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="${view.tab===k?'on':''}" data-act="tab" data-k="${k}">${l}</button>`).join('')}</div>${body}`;
+}
+function fieldTab(e){
+ const f=field(e),ad=admin(),st=myStatus(e),past=e.date<today();
+ let h='';
+ if(mid()){h+=`<div class="rsvp"><div><b>${st?esc(st[1]):'Are you playing?'}</b>${st&&st[0]==='wait'?'<div class="note">You will move up if someone drops out.</div>':''}</div><div class="row"><button class="yes" data-act="rsvp" data-s="yes" ${st&&st[0]!=='out'?'disabled':''}>Accept</button><button class="no" data-act="rsvp" data-s="no" ${st&&st[0]==='out'?'disabled':''}>Decline</button><button class="small ghost" data-act="not-me">Not ${esc(pname(S.players[mid()]))}?</button></div></div>`}
+ else h+=profileNudge();
+ const none=Object.entries(S.players).filter(([id,p])=>!(p.rsvp||{})[e.id]?.s).sort((a,b)=>byName(a[1],b[1]));
+ h+=`<div class="row" style="margin:6px 0 4px"><button class="small ${sub==='playing'?'pri':''}" data-act="sub" data-k="playing">Replies (${f.all.length})</button><button class="small ${sub==='none'?'pri':''}" data-act="sub" data-k="none">No reply (${none.length})</button></div>`;
+ const stSel=(id,cur)=>ad?`<select data-act="status" data-p="${esc(id)}" aria-label="Status" style="width:auto;min-height:36px;padding:3px 8px;font-size:14px">${[['in','In'],['wait','Waitlist'],['no','Declined'],['none','No reply']].map(([v,l])=>`<option value="${v}" ${v===cur?'selected':''}>${l}</option>`).join('')}</select>`:`<span class="pill ${cur==='no'?'out':cur}">${{in:'In',wait:'Waitlist',no:'Declined',none:'No reply'}[cur]}</span>`;
+ const row=(x,i,cur)=>`<tr><td>${i}</td><td>${esc(pname(x.p))}</td><td class="n">${esc(hcp(x.p)??'–')}</td><td>${stSel(x.id,cur)}</td></tr>`;
+ const head=`<thead><tr><th>#</th><th>Player</th><th class="n">Handicap</th><th>Status</th></tr></thead>`;
+ if(sub==='none'){
+  h+=none.length?`<table class="stack">${head}<tbody>${none.map(([id,p],i)=>row({id,p},i+1,'none')).join('')}</tbody></table>`:'<p class="empty">Everyone has replied.</p>';
+  if(ad&&none.length)h+='<p class="note">Change someone’s status here when they reply by text or in person. To nudge them, use Last call on the Invite tab.</p>';
+  return h;
+ }
+ h+=`<h2>In (${f.inn.length} of ${esc(e.spots)})</h2>`+(f.inn.length?`<table class="stack">${head}<tbody>${f.inn.map((x,i)=>row(x,i+1,'in')).join('')}</tbody></table>`:'<p class="empty">Nobody has accepted yet.</p>');
+ if(f.wait.length)h+=`<h2>Waitlist (${f.wait.length})</h2><table class="stack">${head}<tbody>${f.wait.map((x,i)=>row(x,i+1,'wait')).join('')}</tbody></table>`;
+ if(f.no.length)h+=`<h2>Declined (${f.no.length})</h2><table class="stack">${head}<tbody>${f.no.map((x,i)=>row(x,i+1,'no')).join('')}</tbody></table>`;
+ if(past&&!f.inn.length&&!ad)h+='<p class="note">This event has finished.</p>';
+ return h;
+}
+function inviteText(e){return`You're invited to golf!\n\nVenue: ${e.venue}\nDate: ${fmtDate(e.date)}\nFirst tee time: ${fmtTime(e.time)}\n${e.tees?'Tees: '+e.tees+'\n':''}Spots: ${e.spots}\n${e.notes?'Notes: '+e.notes+'\n':''}\nPlease accept or decline here:\n${APP_URL?APP_URL+'#e-'+e.id:'(link to the organizer page)'}\n\nSpots go to whoever accepts first. After that you'll go on the waitlist.`}
+function emailBlock(id,emails,subject,body){
+ const mt='mailto:?bcc='+encodeURIComponent(emails.join(','))+'&subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+ return`<label for="${id}-to">Send to (${emails.length})</label><textarea id="${id}-to" style="min-height:70px" readonly>${esc(emails.join(', '))}</textarea>
+ <label for="${id}-sub">Subject</label><input id="${id}-sub" value="${esc(subject)}">
+ <label for="${id}-body">Message</label><textarea id="${id}-body">${esc(body)}</textarea>
+ <div class="row" style="margin-top:10px"><button data-act="copy" data-t="${id}-to">Copy addresses</button><button data-act="copy" data-t="${id}-body">Copy message</button><a class="btn pri" href="${esc(mt)}" target="_blank" rel="noopener">Open in my email app</a></div>
+ <p class="note">Paste into your own email (addresses go in BCC), or use the button if your device supports it. This page can’t send email by itself yet.</p>`}
+function inviteTab(e){
+ const list=Object.entries(S.players).map(([id,p])=>({id,p,c:S.contacts[id]||{}})).sort((a,b)=>pname(a.p).localeCompare(pname(b.p)));
+ const sel=inviteTab.sel[e.id]||(inviteTab.sel[e.id]=new Set(list.filter(x=>mails(x.c).length).map(x=>x.id)));
+ const emails=list.filter(x=>sel.has(x.id)).flatMap(x=>mails(x.c));
+ const f=field(e),left=Math.max(0,(+e.spots||0)-f.inn.length),nr=list.filter(x=>!(x.p.rsvp||{})[e.id]?.s),lsel=inviteTab.lsel[e.id]||(inviteTab.lsel[e.id]=new Set(nr.filter(x=>mails(x.c).length).map(x=>x.id))),lcm=list.filter(x=>lsel.has(x.id)).flatMap(x=>mails(x.c));
+ const stl=x=>{const s=((x.p.rsvp||{})[e.id]||{}).s;if(!s)return'No reply';if(s==='no')return'Declined';return f.inn.some(y=>y.id===x.id)?'In':'Waitlist'};
+ const pick=(act,set)=>list.map(x=>`<label style="font-weight:400;display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" style="width:22px;min-height:22px" data-act="${act}" data-p="${esc(x.id)}" ${set.has(x.id)?'checked':''} ${mails(x.c).length?'':'disabled'}> ${esc(pname(x.p))} <span class="pill">${stl(x)}</span> <span class="note">${mails(x.c).length?esc(mails(x.c).join(', ')):'no email'}</span></label>`).join('');
+ const lc=`Last call for golf!\n\n${e.venue}, ${fmtDate(e.date)}, first tee ${fmtTime(e.time)}${e.tees?', '+e.tees+' tees':''}.\n${left?left+' spot'+(left===1?'':'s')+' left.':'We’re full, so anyone who accepts now goes on the waitlist.'}\n\nIf you haven’t replied yet, please accept or decline here:\n${APP_URL}#e-${e.id}`;
+ return`<p>Pick who gets the invite, then send it from your email. Players accept or decline on this page.</p>
+ <div class="box"><div class="row" style="justify-content:space-between"><b>Players</b><span class="row"><button class="small" data-act="inv-all">All</button><button class="small" data-act="inv-none">None</button></span></div>
+ ${list.length?pick('inv-pick',sel):'<p class="note">No players yet. Add them on the Players page.</p>'}</div>
+ ${emailBlock('inv',emails,'Golf invite: '+e.venue+', '+fmtDate(e.date),inviteText(e))}
+ <div class="row" style="margin-top:10px"><button data-act="mark-invited">${e.invitedAt?'Mark sent again':'Mark invites as sent'}</button></div>
+ <h2>Last call</h2><div class="box"><p style="margin-top:0">A reminder. It starts with the ${nr.length} player${nr.length===1?'':'s'} who haven’t replied yet; tick anyone else you want to remind.</p><div class="row" style="justify-content:space-between"><b>Players</b><span class="row"><button class="small" data-act="lc-all">All</button><button class="small" data-act="lc-nr">No reply only</button><button class="small" data-act="lc-none">None</button></span></div>${pick('lc-pick',lsel)}${emailBlock('lc',lcm,'Last call: golf at '+e.venue+', '+fmtDate(e.date),lc)}<div class="row" style="margin-top:10px"><button data-act="mark-lastcall">${e.lastCallAt?'Mark sent again':'Mark last call as sent'}</button>${e.lastCallAt?`<span class="note">Sent ${esc(new Date(e.lastCallAt).toLocaleDateString())}</span>`:''}</div></div>`}
+inviteTab.sel={};inviteTab.lsel={};
+
+function groupsTab(e){
+ const ad=admin(),f=field(e),inIds=f.inn.map(x=>x.id),G=e.groups||[];
+ if(!G.length){
+  if(!ad)return'<p class="empty">Tee groups have not been set yet.</p>';
+  const sz=sizes(inIds.length);
+  return`<div class="box"><b>${inIds.length} players are in.</b> ${sz.length?`That makes ${sz.length} group${sz.length>1?'s':''}: ${sz.join(', ')}.`:'Groups can be made once people accept.'}
+  <div class="row" style="margin-top:12px"><button class="pri" data-act="auto" data-m="random" ${sz.length?'':'disabled'}>Auto assign (random)</button><button data-act="auto" data-m="hcp" ${sz.length?'':'disabled'}>Auto assign (similar handicaps)</button><button data-act="manual" ${sz.length?'':'disabled'}>Set up manually</button></div>
+  <p class="note">Groups are always 4s first, then 3s, following your <a href="#defaults">tee rules</a>. You can move people afterwards.</p></div>`;
+ }
+ const placed=new Set(G.flatMap(g=>g.ids||[])),un=inIds.filter(id=>!placed.has(id));
+ const mv=(id,gi)=>ad?`<select data-act="move" data-p="${esc(id)}" data-g="${gi}" aria-label="Move player"><option value="">Move…</option>${G.map((_,j)=>j===gi?'':`<option value="${j}">Group ${j+1}</option>`).join('')}${gi>=0?'<option value="-1">Unassigned</option>':''}</select>`:'';
+ const li=(id,gi)=>{const p=S.players[id],out=!inIds.includes(id);return`<li><span>${esc(pname(p))} <span class="note">(${esc(hcp(p)??'–')})</span>${out?' <span class="warn">not in field</span>':''}</span>${mv(id,gi)}</li>`};
+ let h='';
+ if(ad)h+=`<div class="row" style="margin-bottom:12px"><button data-act="auto" data-m="random">Re-shuffle</button><button data-act="auto" data-m="hcp">By handicap</button><button data-act="add-group">Add group</button><button class="ghost" data-act="clear-groups">Clear groups</button></div>`;
+ h+=`<div class="groups">${G.map((g,i)=>`<div class="grp"><h3>Group ${i+1} <span>${i===0?esc(fmtTime(e.time)):''}</span></h3><ul>${(g.ids||[]).map(id=>li(id,i)).join('')||'<li class="note">Empty</li>'}</ul>${ad&&!(g.ids||[]).length?`<button class="small ghost" data-act="rm-group" data-g="${i}">Remove group</button>`:''}</div>`).join('')}
+ ${un.length?`<div class="grp un"><h3>Not in a group <span>${un.length}</span></h3><ul>${un.map(id=>li(id,-1)).join('')}</ul></div>`:''}</div>`;
+ if(ad){
+  const emails=inIds.flatMap(id=>mails(S.contacts[id]));
+  const body=`Tee groups for ${e.venue}, ${fmtDate(e.date)}${e.tees?' ('+e.tees+' tees)':''}\n\n`+G.map((g,i)=>{const n=(g.ids||[]).map(id=>{const p=S.players[id]||{},h=hcp(p);return((p.nick||'').trim()||pname(p))+(h==null?'':' ('+h+')')}),k=Math.ceil(n.length/2);return (i===0?fmtTime(e.time)+'  ':'')+(n.length>1?n.slice(0,k).join(', ')+' v '+n.slice(k).join(', '):n.join(''))}).join('\n');
+  h+=`<h2>Email the groups</h2><div class="box">${emailBlock('grp',emails,'Tee groups: '+e.venue+', '+fmtDate(e.date),body)}<div class="row" style="margin-top:10px"><button data-act="mark-groups">${e.groupsSentAt?'Mark sent again':'Mark groups as sent'}</button>${e.groupsSentAt?`<span class="note">Sent ${esc(new Date(e.groupsSentAt).toLocaleDateString())}</span>`:''}</div></div>`;
+ }
+ return h;
+}
+function scoreRows(e){
+ const f=field(e),ids=new Set(f.inn.map(x=>x.id));
+ for(const[id,p]of Object.entries(S.players))if(gross((p.scores||{})[e.id])!=null||(e.results||{})[id])ids.add(id);
+ return[...ids].filter(id=>S.players[id]).map(id=>{const p=S.players[id],s=(p.scores||{})[e.id],g=gross(s),h=s&&typeof s==='object'&&s.h!=null?+s.h:hcp(p),r=(e.results||{})[id]||{};
+  return{id,p,g,h,net:g==null?null:Math.round((g-(h||0))*10)/10,m:+r.m||0,d:+r.d||0,dm:+r.dm||0}});
+}
+function scoresTab(e){
+ const ad=admin(),rows=scoreRows(e),sf=isSF(e),k=!sf&&rankNet?'net':'g',dir=sf?-1:1;
+ rows.sort((a,b)=>(a[k]==null)-(b[k]==null)||dir*(a[k]-b[k])||pname(a.p).localeCompare(pname(b.p)));
+ let rank=0,prev=null;rows.forEach((r,i)=>{if(r[k]==null){r.rank='–';return}if(r[k]!==prev){rank=i+1;prev=r[k]}r.rank=rank});
+ rows.forEach((r,i)=>r.pos=i);rows.sort((a,b)=>(b.m-a.m)||(a.pos-b.pos));
+ const inp=(r,key,val,ok,step)=>ok?`<input type="number" inputmode="decimal" step="${step}" value="${val??''}" data-act="${key==='g'?'score':'res'}" data-k="${key}" data-p="${esc(r.id)}" aria-label="${key}">`:esc(val??'–');
+ const T=rows.reduce((t,r)=>({m:t.m+r.m,d:t.d+r.d,dm:t.dm+r.dm}),{m:0,d:0,dm:0});
+ return`<div class="row" style="justify-content:space-between;margin-bottom:8px"><p class="note" style="margin:0">${sf?'Sorted by winnings. Rank is by points (most points first).':'Sorted by winnings. Rank is by score (lowest first).'} ${ad?'You can enter scores and payouts.':'Scores are entered by the organizer.'}</p>
+ ${sf?'':`<div class="row"><span class="note">Rank by</span><button class="small ${rankNet?'':'pri'}" data-act="rank" data-v="0">Gross</button><button class="small ${rankNet?'pri':''}" data-act="rank" data-v="1">Net</button></div>`}</div>
+ ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Rank</th><th>Player</th><th class="n">Hcp</th><th class="n">${sf?'Points':'Score'}</th>${sf?'':'<th class="n">Net</th>'}<th class="n">Winnings $</th><th class="n">Dots</th><th class="n">Dot $</th><th class="n">Total $</th></tr></thead><tbody>
+ ${rows.map(r=>`<tr class="${r.rank===1?'first':''}"><td>${r.rank}</td><td>${esc(pname(r.p))}</td><td class="n">${esc(r.h??'–')}</td><td class="n">${inp(r,'g',r.g,ad,1)}</td>${sf?'':`<td class="n">${esc(r.net??'–')}</td>`}<td class="n">${ad?inp(r,'m',r.m||'',1,'0.01'):money(r.m)}</td><td class="n">${ad?inp(r,'d',r.d||'',1,1):r.d}</td><td class="n">${ad?inp(r,'dm',r.dm||'',1,'0.01'):money(r.dm)}</td><td class="n"><b>${money(r.m+r.dm)}</b></td></tr>`).join('')}
+ </tbody><tfoot><tr><td></td><td>Totals</td><td></td><td></td>${sf?'':'<td></td>'}<td class="n">${money(T.m)}</td><td class="n">${T.d}</td><td class="n">${money(T.dm)}</td><td class="n">${money(T.m+T.dm)}</td></tr></tfoot></table></div>`:'<p class="empty">Scores appear here once players are in.</p>'}
+ ${sf?'':'<p class="note">Net = score minus handicap.</p>'}`;
+}
+
+function leaguePage(){
+ const yrs=[...new Set(Object.values(S.events).map(e=>(e.date||'').slice(0,4)).filter(Boolean).concat(String(new Date().getFullYear())))].sort().reverse();
+ const evs=Object.values(S.events).filter(e=>(e.date||'').startsWith(year));
+ const T={};
+ for(const e of evs){for(const r of scoreRows(e)){const t=T[r.id]||(T[r.id]={id:r.id,p:r.p,n:0,m:0,d:0,dm:0,best:null});t.n++;t.m+=r.m;t.d+=r.d;t.dm+=r.dm;if(r.g!=null&&(t.best==null||(isSF(e)?r.g>t.best:r.g<t.best)))t.best=r.g}}
+ const rows=Object.values(T).sort((a,b)=>(b.m+b.dm)-(a.m+a.dm)||b.d-a.d||pname(a.p).localeCompare(pname(b.p)));
+ return`<div class="bar"><h1>League table</h1><select id="yr" data-act="year" style="width:auto" aria-label="Year">${yrs.map(y=>`<option ${y===year?'selected':''}>${y}</option>`).join('')}</select></div>
+ <p class="note">Money won in ${esc(year)} so far, across ${evs.length} event${evs.length===1?'':'s'}. Total = winnings + dot $.</p>
+ ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Pos</th><th>Player</th><th class="n">Events</th><th class="n">Best score</th><th class="n">Winnings</th><th class="n">Dots</th><th class="n">Dot $</th><th class="n">Total won</th></tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i===0&&r.m+r.dm>0?'first':''}"><td>${i+1}</td><td>${esc((r.p.nick||'').trim()||fullName(r.p)||'Unnamed player')}</td><td class="n">${r.n}</td><td class="n">${r.best??'–'}</td><td class="n">${money(r.m)}</td><td class="n">${r.d}</td><td class="n">${money(r.dm)}</td><td class="n"><b>${money(r.m+r.dm)}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No results recorded for this year yet.</p>'}`;
+}
+function playersList(){
+ const ad=admin(),ql=pq.trim().toLowerCase();
+ const list=Object.entries(S.players).map(([id,p])=>({id,p,c:S.contacts[id]||{}})).filter(x=>!ql||[pname(x.p),x.p.handicap,x.c.email,x.c.email2,x.c.phone].join(' ').toLowerCase().includes(ql)).sort((a,b)=>byName(a.p,b.p));
+ if(!list.length)return`<p class="empty">${ql?'No players match.':S.lp?'No players yet.':'Loading…'}</p>`;
+ const played=id=>Object.values(S.events).filter(e=>field(e).inn.some(x=>x.id===id)).length;
+ return`<div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Nickname</th><th class="n">Handicap</th>${ad?'<th>Email 1</th><th>Email 2</th><th>Phone</th>':''}<th class="n">Events</th>${ad?'<th></th>':''}</tr></thead><tbody>${list.map(x=>`<tr><td>${esc(fullName(x.p))}${(S.config.admins||[]).includes(x.id)?' <span class="pill">Admin</span>':''}</td><td>${esc(x.p.nick||'')}</td><td class="n">${esc(hcp(x.p)??'–')}</td>${ad?`<td>${esc(x.c.email||'')}</td><td>${esc(x.c.email2||'')}</td><td>${esc(x.c.phone||'')}</td>`:''}<td class="n">${played(x.id)}</td>${ad?`<td><button class="small" data-act="edit-player" data-p="${esc(x.id)}">Edit</button>${isOwner&&(x.p.uid||!x.p.guest)&&x.id!==mid()?` <button class="small ghost" data-act="toggle-admin" data-p="${esc(x.id)}">${(S.config.admins||[]).includes(x.id)?'Remove admin':'Make admin'}</button>`:''}</td>`:''}</tr>`).join('')}</tbody></table></div>`}
+function playersPage(){const ad=admin();return`<div class="bar"><h1>Players</h1>${ad?'<button class="pri" data-act="new-player">Add player</button>':''}</div>
+ <input class="search" id="pq" type="search" placeholder="Search players" value="${esc(pq)}" aria-label="Search players"><div id="plist">${playersList()}</div>
+ ${admin()?`<details class="box"><summary>How players get in</summary><p>Players don’t need an account. Send them the app link (it’s in every invite email). They pick their name once, then accept or decline with one tap. To add the app to their phone, they open the link and choose Add to Home Screen.</p><p>Admins sign in on My profile with the email saved on their player profile.</p></details>`:''}`}
+function signInBox(){
+ if(me)return`<div class="box" style="max-width:760px;margin-top:18px"><b>Signed in as ${esc(myEmail)}</b>${admin()?' <span class="pill in">Admin</span>':'<div class="note">This email isn’t an admin. Ask the organizer to make you a co-admin using this email on your player profile.</div>'}<div class="row" style="margin-top:10px"><button data-act="signout">Sign out</button></div></div>`;
+ return`<form id="signin" class="box" style="max-width:760px;margin-top:18px"><b>Organizers: sign in</b><div class="note">Players don’t need this. Admins get a sign-in link by email.</div><label for="si-email">Email</label><input id="si-email" name="email" type="email" required autocomplete="email"><div class="row" style="margin-top:10px"><button class="pri" type="submit">Email me a sign-in link</button></div></form>`}
+function mePage(){
+ const M=mid(),p=S.players[M]||{},c=S.contacts[M]||{};
+ let h='<h1>My profile</h1>';
+ if(!M)h+=profileNudge()||'<p class="empty">Loading…</p>';
+ else if(admin())h+=`<p class="note">Your name, nickname and handicap are visible to everyone in the group. Email and phone are only shown to admins.</p>
+ <form id="mef" class="box" style="max-width:760px">${playerFields(p,c)}<div class="row" style="margin-top:14px"><button class="pri" type="submit">Save profile</button><button class="ghost" type="button" data-act="not-me">Not me</button></div></form>`;
+ else h+=`<p class="note">Your organizer keeps these details up to date. Let them know if anything needs changing.</p><div class="box" style="max-width:760px"><table><tbody>${[['Name',fullName(p)],['Nickname',p.nick],['Handicap',hcp(p)]].map(([k,v])=>`<tr><th style="width:9em">${k}</th><td>${esc(v??'')||'–'}</td></tr>`).join('')}</tbody></table>${hcpHist(p)}<div class="row" style="margin-top:10px"><button class="small ghost" data-act="not-me">Not ${esc(pname(p))}?</button></div></div>`;
+ return h+signInBox()}
+function playerFields(p,c){return`<div class="grid2"><div><label for="f-first">First name</label><input id="f-first" name="first" value="${esc(p.first||'')}"></div><div><label for="f-last">Last name</label><input id="f-last" name="last" value="${esc(p.last||'')}"></div><div><label for="f-nick">Nickname</label><input id="f-nick" name="nick" value="${esc(p.nick||'')}"></div><div class="full"><label for="f-email">Email 1</label><input id="f-email" name="email" type="email" value="${esc(c.email||'')}"></div><div class="full"><label for="f-email2">Email 2</label><input id="f-email2" name="email2" type="email" value="${esc(c.email2||'')}"></div><div><label for="f-phone">Telephone</label><input id="f-phone" name="phone" type="tel" value="${esc(c.phone||'')}"></div><div><label for="f-hcp">Handicap</label><input id="f-hcp" name="handicap" type="number" step="0.1" min="-10" max="54" value="${esc(p.handicap??'')}"></div></div>${hcpHist(p)}`}
+function hcpHist(p){const H=(p&&p.hcpHist)||[];if(!H.length)return'';return`<details style="margin-top:12px"><summary>Handicap history (${H.length})</summary><table style="margin-top:6px"><thead><tr><th>Date</th><th class="n">Handicap</th></tr></thead><tbody>${H.slice().reverse().map(x=>`<tr><td>${esc(new Date(x.at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))}</td><td class="n">${esc(x.h??'–')}</td></tr>`).join('')}</tbody></table></details>`}
+
+/* ---------- render ---------- */
+function busy(){const a=document.activeElement;return a&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'}
+function render(force){
+ $('#navdef').hidden=!admin();
+ document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===(view.name==='event'?'events':view.name)));
+ $('#who').textContent=(mid()?pname(S.players[mid()]):'')+(admin()?(mid()?' · ':'')+'admin':'');
+ if(!force&&busy()){pending=true;return}
+ pending=false;const m=$('#main');
+ if(!db){m.innerHTML=`<p class="empty">${esc(S.err||'Connecting…')}</p>`;return}
+ m.innerHTML=view.name==='event'?evPage():view.name==='league'?leaguePage():view.name==='players'?playersPage():view.name==='me'?mePage():view.name==='defaults'?defaultsPage():eventsPage();
+}
+function route(){const h=location.hash.slice(1);
+ if(h.startsWith('e-')){if(view.id!==h.slice(2)){view.tab='field';sub='playing'}view={name:'event',id:h.slice(2),tab:view.tab}}
+ else view={name:['league','players','me','defaults'].includes(h)?h:'events',id:null,tab:'field'};
+ render(true);scrollTo(0,0)}
+addEventListener('hashchange',route);
+$('#main').addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!busy())render()},50));
+
+/* ---------- dialogs ---------- */
+function openDlg(html,onSubmit){const f=$('#dlgf');f.innerHTML=html+`<div class="row" style="margin-top:18px;justify-content:flex-end"><button type="button" class="ghost" data-x>Cancel</button><button class="pri" value="ok">${openDlg.label||'Save'}</button></div>`;openDlg.label='';
+ f.onsubmit=async ev=>{ev.preventDefault();const ok=await onSubmit(new FormData(f));if(ok!==false)$('#dlg').close()};
+ f.querySelector('[data-x]').onclick=()=>$('#dlg').close();$('#dlg').showModal()}
+function eventDlg(e){const t=today();const D=S.defaults;e=e||{venue:D.venue||'',date:t,time:D.time||'08:00',spots:D.spots||16,tees:D.tees||'Whites',format:D.format||'stableford',notes:''};
+ openDlg(`<h2 style="margin-top:0">${e.id?'Edit event':'New event'}</h2><label for="d-venue">Venue</label><input id="d-venue" name="venue" required value="${esc(e.venue)}"><div class="grid2"><div><label for="d-date">Date</label><input id="d-date" name="date" type="date" required value="${esc(e.date)}"></div><div><label for="d-time">First tee time</label><input id="d-time" name="time" type="time" required value="${esc(e.time)}"></div><div><label for="d-spots">Number of people</label><input id="d-spots" name="spots" type="number" min="1" max="400" required value="${esc(e.spots)}"></div></div><label for="d-tees">Tees</label><select id="d-tees" name="tees"><option ${e.tees==='Blues'?'':'selected'}>Whites</option><option ${e.tees==='Blues'?'selected':''}>Blues</option></select><label for="d-fmt">Scoring</label><select id="d-fmt" name="format"><option value="stableford" ${isSF(e)?'selected':''}>Stableford points (highest wins)</option><option value="stroke" ${isSF(e)?'':'selected'}>Stroke play (lowest wins)</option></select><label for="d-notes">Notes</label><textarea id="d-notes" name="notes" style="min-height:90px">${esc(e.notes||'')}</textarea>`,
+ async fd=>{const d={venue:fd.get('venue').trim(),date:fd.get('date'),time:fd.get('time'),spots:Math.max(1,+fd.get('spots')||1),format:fd.get('format'),tees:fd.get('tees'),notes:fd.get('notes').trim()};
+  if(e.id)await save(()=>db.doc('events/'+e.id).update(d),'Event updated');
+  else{const id=uid('e');await save(()=>db.doc('events/'+id).set({...d,groups:[],results:{},createdAt:Date.now()}),'Event created');location.hash='e-'+id}})}
+function playerDlg(id){const p=id?S.players[id]||{}:{},c=id?S.contacts[id]||{}:{};
+ openDlg(`<h2 style="margin-top:0">${id?'Edit player':'Add player'}</h2>${playerFields(p,c)}${id?(true?`<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px" class="row"><button type="button" class="no small" data-act="del-player" data-p="${esc(id)}">Delete player</button></div>`:''):''}`,fd=>savePlayer(id||uid('g'),fd,!id))}
+async function savePlayer(id,fd,guest){
+ const h=fd.get('handicap');const d={first:fd.get('first').trim(),last:fd.get('last').trim(),nick:fd.get('nick').trim(),handicap:h===''?null:+h};
+ const ex=S.players[id],old=ex?hcp(ex):null;
+ if(d.handicap!==old&&!(ex==null&&d.handicap==null))d.hcpHist=[...((ex&&ex.hcpHist)||[]),{h:d.handicap,at:Date.now()}];
+ await save(async()=>{if(ex)await db.doc('players/'+id).update(d);else await db.doc('players/'+id).set({...d,guest:!!guest,rsvp:{},scores:{},createdAt:Date.now()});
+  await db.doc('contacts/'+id).set({email:fd.get('email').trim(),email2:fd.get('email2').trim(),phone:fd.get('phone').trim()})},'Saved');
+}
+function confirmDlg(msg,label,fn){openDlg.label=label;openDlg(`<h2 style="margin-top:0">${esc(msg)}</h2>`,fn)}
+
+/* ---------- actions ---------- */
+async function setRsvp(pid,s){const e=S.events[view.id];if(!e||!S.players[pid])return;
+ await save(()=>db.doc('players/'+pid).update({rsvp:{[e.id]:{s,t:Date.now()}}}),s==='yes'?'Marked as accepted':'Marked as declined')}
+async function setGroups(G){const e=S.events[view.id];await save(()=>db.doc('events/'+e.id).update({groups:G}))}
+async function setStatus(pid,v){const e=S.events[view.id];if(!e||!S.players[pid])return;
+ const f=field(e),ts=f.all.filter(x=>x.r.s==='yes').map(x=>x.r.t||0);let r;
+ if(v==='none')r=null;
+ else if(v==='no')r={s:'no',t:Date.now()};
+ else if(v==='in'){const ins=f.inn.filter(x=>x.id!==pid).map(x=>x.r.t||0);r={s:'yes',t:f.inn.some(x=>x.id===pid)?(f.inn.find(x=>x.id===pid).r.t):(ins.length>=(+e.spots||1)?Math.min(...ins)-1:Date.now())}}
+ else r={s:'yes',t:Math.max(Date.now(),...ts)+1};
+ await save(()=>db.doc('players/'+pid).update({rsvp:{[e.id]:r}}),'Status updated')}
+function autoGroups(e,mode){let ids=field(e).inn.map(x=>x.id);
+ if(mode==='hcp')ids.sort((a,b)=>(hcp(S.players[a])??99)-(hcp(S.players[b])??99));
+ else for(let i=ids.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
+ const sz=sizes(ids.length),G=sz.map(()=>[]),R=S.rules,inSet=new Set(ids),used=new Set(),partner={};
+ (R.pairs||[]).forEach(p=>{if(inSet.has(p.a)&&inSet.has(p.b)&&!partner[p.a]&&!partner[p.b]){partner[p.a]=p.b;partner[p.b]=p.a}});
+ const unit=id=>partner[id]?[id,partner[id]]:[id],fwd=[...sz.keys()],back=fwd.slice().reverse();
+ const put=(u,pref)=>{u=u.filter(x=>!used.has(x));if(!u.length)return;
+  for(const g of pref)if(sz[g]-G[g].length>=u.length){G[g].push(...u);u.forEach(x=>used.add(x));return}
+  for(const x of u)for(const g of pref)if(G[g].length<sz[g]){G[g].push(x);used.add(x);break}};
+ (R.first||[]).filter(id=>inSet.has(id)).forEach(id=>put(unit(id),fwd));
+ (R.last||[]).filter(id=>inSet.has(id)).forEach(id=>put(unit(id),back));
+ ids.filter(id=>partner[id]).forEach(id=>put(unit(id),fwd));
+ ids.forEach(id=>put([id],fwd));
+ return G.map(ids=>({ids}))}
+function rulesTab(e){
+ const R=S.rules,opts=Object.entries(S.players).sort((a,b)=>byName(a[1],b[1])).map(([id,p])=>`<option value="${esc(id)}">${esc(pname(p))}</option>`).join('');
+ const chips=(k)=>(R[k]||[]).filter(id=>S.players[id]).map(id=>`<li><span>${esc(pname(S.players[id]))}</span><button class="small ghost" data-act="rule-rm" data-k="${k}" data-p="${esc(id)}">Remove</button></li>`).join('')||'<li class="note">Nobody yet</li>';
+ const sec=(k,t,d)=>`<div class="grp"><h3>${t}</h3><p class="note" style="margin:0 0 6px">${d}</p><ul>${chips(k)}</ul><div class="row" style="margin-top:8px"><select id="rule-${k}" style="flex:1 1 160px" aria-label="Player"><option value="">Choose a player…</option>${opts}</select><button class="small" data-act="rule-add" data-k="${k}">Add</button></div></div>`;
+ const pairs=(R.pairs||[]).filter(x=>S.players[x.a]&&S.players[x.b]).map((x,i)=>`<li><span>${esc(pname(S.players[x.a]))} + ${esc(pname(S.players[x.b]))}</span><button class="small ghost" data-act="pair-rm" data-i="${i}">Remove</button></li>`).join('')||'<li class="note">No pairs yet</li>';
+ return`<h2>Tee rules</h2><p>These apply to every event, including new ones, whenever you use Auto assign on the Tee groups tab. They only affect people who are in.</p><div class="groups">
+ ${sec('first','1. Always in the first group','Put in the first tee time. If there are more than fit, the rest go in the next group.')}
+ ${sec('last','2. Always in the last group','Put in the last tee time.')}
+ <div class="grp"><h3>3. Pair together if possible</h3><p class="note" style="margin:0 0 6px">Kept in the same group when there’s room.</p><ul>${pairs}</ul><div class="row" style="margin-top:8px"><select id="pair-a" style="flex:1 1 140px" aria-label="First player"><option value="">Player…</option>${opts}</select><select id="pair-b" style="flex:1 1 140px" aria-label="Second player"><option value="">Plays with…</option>${opts}</select><button class="small" data-act="pair-add">Add</button></div></div></div>`}
+async function delPlayer(id){await save(async()=>{
+ for(const e of Object.values(S.events)){const inG=(e.groups||[]).some(g=>(g.ids||[]).includes(id)),inR=(e.results||{})[id];
+  if(inG)await db.doc('events/'+e.id).update({groups:e.groups.map(g=>({ids:(g.ids||[]).filter(x=>x!==id)}))});
+  if(inR){const r={...e.results};delete r[id];await db.doc('events/'+e.id).set({...e,results:r,groups:inG?e.groups.map(g=>({ids:(g.ids||[]).filter(x=>x!==id)})):(e.groups||[])})}}
+ const R=S.rules;if((R.first||[]).includes(id)||(R.last||[]).includes(id)||(R.pairs||[]).some(x=>x.a===id||x.b===id))await db.doc('rules/tee').set({first:(R.first||[]).filter(x=>x!==id),last:(R.last||[]).filter(x=>x!==id),pairs:(R.pairs||[]).filter(x=>x.a!==id&&x.b!==id)});
+ await db.doc('players/'+id).delete();await db.doc('contacts/'+id).delete()},'Player deleted')}
+function defaultsPage(){
+ if(!admin())return'<p class="empty">Only admins can see this page.</p>';
+ const D=S.defaults;
+ return`<h1>Defaults</h1><p class="note">Only admins see this page.</p>
+ <h2>New event defaults</h2><form id="deff" class="box" style="max-width:720px"><p class="note" style="margin-top:0">Every new event starts with these. You can still change them on each event.</p><div class="grid2">
+ <div><label for="df-venue">Venue</label><input id="df-venue" name="venue" value="${esc(D.venue||'')}"></div>
+ <div><label for="df-time">First tee time</label><input id="df-time" name="time" type="time" value="${esc(D.time||'08:00')}"></div>
+ <div><label for="df-spots">Number of people</label><input id="df-spots" name="spots" type="number" min="1" max="400" value="${esc(D.spots||16)}"></div>
+ <div><label for="df-tees">Tees</label><select id="df-tees" name="tees"><option ${D.tees==='Blues'?'':'selected'}>Whites</option><option ${D.tees==='Blues'?'selected':''}>Blues</option></select></div>
+ <div><label for="df-fmt">Scoring</label><select id="df-fmt" name="format"><option value="stableford" ${D.format==='stroke'?'':'selected'}>Stableford (highest wins)</option><option value="stroke" ${D.format==='stroke'?'selected':''}>Stroke play (lowest wins)</option></select></div>
+ </div><div class="row" style="margin-top:14px"><button class="pri" type="submit">Save defaults</button></div></form>
+ ${rulesTab()}
+ <h2>Co-admins</h2><div class="box" style="max-width:720px"><p class="note" style="margin-top:0">Co-admins can create, edit and delete events, send invites, set groups and enter scores and payouts.${isOwner?'':' Only the owner can change this list.'}</p>
+ <ul style="list-style:none;padding:0;margin:0">${(S.config.admins||[]).map(id=>`<li class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(S.players[id]?pname(S.players[id]):'Someone without a profile')}</span>${isOwner?`<button class="small ghost" data-act="toggle-admin" data-p="${esc(id)}">Remove</button>`:''}</li>`).join('')||'<li class="note">No co-admins yet.</li>'}</ul>
+ ${isOwner?(()=>{const el=Object.entries(S.players).filter(([id,p])=>mails(S.contacts[id]).length&&!(S.config.admins||[]).includes(id)).sort((a,b)=>byName(a[1],b[1]));return`<div class="row" style="margin-top:10px"><select id="coadm" style="flex:1 1 220px" aria-label="Player"><option value="">${el.length?'Choose a player…':'Nobody eligible yet'}</option>${el.map(([id,p])=>`<option value="${esc(id)}">${esc(pname(p))}</option>`).join('')}</select><button class="pri" data-act="add-coadmin">Make co-admin</button></div><p class="note">Only players with an email can be co-admins. They sign in on My profile with that email.</p>`})():''}</div>`}
+async function saveRules(R){await save(()=>db.doc('rules/tee').set(R),'Rules saved')}
+const timers={};
+function later(key,fn){clearTimeout(timers[key]);timers[key]=setTimeout(fn,500)}
+
+document.addEventListener('click',async ev=>{
+ const b=ev.target.closest('[data-act]');if(!b||b.tagName==='INPUT'||b.tagName==='SELECT')return;
+ const a=b.dataset.act,e=S.events[view.id];
+ if(a==='copy'){const t=$('#'+b.dataset.t);try{await navigator.clipboard.writeText(t.value);toast('Copied')}catch{t.select();toast('Selected. Press Ctrl+C or Cmd+C to copy.')}return}
+ if(a==='tab'){view.tab=b.dataset.k;render(true);return}
+ if(a==='sub'){sub=b.dataset.k;render(true);return}
+ if(a==='rule-add'){const k=b.dataset.k,v=$('#rule-'+k).value;if(!v)return;const R={...S.rules};R[k]=[...new Set([...(R[k]||[]),v])];return saveRules(R)}
+ if(a==='rule-rm'){const k=b.dataset.k,R={...S.rules};R[k]=(R[k]||[]).filter(x=>x!==b.dataset.p);return saveRules(R)}
+ if(a==='pair-add'){const x=$('#pair-a').value,y=$('#pair-b').value;if(!x||!y||x===y)return toast('Pick two different players');return saveRules({...S.rules,pairs:[...(S.rules.pairs||[]),{a:x,b:y}]})}
+ if(a==='pair-rm'){const P=(S.rules.pairs||[]).filter(x=>S.players[x.a]&&S.players[x.b]);P.splice(+b.dataset.i,1);return saveRules({...S.rules,pairs:P})}
+ if(a==='rank'){rankNet=b.dataset.v==='1';render(true);return}
+ if(a==='new-event')return eventDlg();
+ if(a==='new-player')return playerDlg();
+ if(a==='edit-player')return playerDlg(b.dataset.p);
+ if(a==='del-player'){const id=b.dataset.p,pl=S.players[id];if(!pl)return;return confirmDlg('Delete '+pname(pl)+'? Their scores, dots and winnings from past events are removed too. This can’t be undone.','Delete player',()=>delPlayer(id))}
+ if(a==='claim'){const v=$('#claim').value;if(!v)return toast('Choose your name first');setMid(v);toast('Thanks, '+pname(S.players[v])+'!');render(true);return}
+ if(a==='not-me'){setMid(null);render(true);return}
+ if(a==='signout'){await sb.auth.signOut();location.reload();return}
+ if(a==='unlink'){return save(()=>db.doc('players/'+b.dataset.p).update({uid:null}),'Login unlinked')}
+ if(a==='add-coadmin'){const v=$('#coadm').value;if(!v)return toast('Choose a player first');return save(()=>db.doc('config/app').set({...S.config,admins:[...new Set([...(S.config.admins||[]),v])]}),'Co-admin added')}
+ if(a==='toggle-admin'){const ad=new Set(S.config.admins||[]),p=b.dataset.p;ad.has(p)?ad.delete(p):ad.add(p);return save(()=>db.doc('config/app').set({...S.config,admins:[...ad]}),'Admins updated')}
+ if(!e)return;
+ if(a==='edit-event')return eventDlg(e);
+ if(a==='del-event')return confirmDlg('Delete '+(e.venue||'this event')+' on '+fmtDate(e.date)+'? Its groups and payouts are removed too.','Delete',async()=>{await save(()=>db.doc('events/'+e.id).delete(),'Event deleted');location.hash='events'});
+ if(a==='rsvp'){const p=mid();if(!p)return;return save(()=>db.rsvp(e.id,p,b.dataset.s),b.dataset.s==='yes'?'You’re accepted':'You’ve declined')}
+ if(a==='set-rsvp')return setRsvp(b.dataset.p,b.dataset.s);
+ if(a==='rsvp-for'){const p=$('#rfor').value;if(p)return setRsvp(p,b.dataset.s);return}
+ if(a==='inv-all'||a==='inv-none'){inviteTab.sel[e.id]=new Set(a==='inv-all'?Object.keys(S.players).filter(id=>mails(S.contacts[id]).length):[]);render(true);return}
+ if(a==='lc-all'||a==='lc-none'||a==='lc-nr'){inviteTab.lsel[e.id]=new Set(Object.keys(S.players).filter(id=>mails(S.contacts[id]).length&&(a==='lc-all'||(a==='lc-nr'&&!(S.players[id].rsvp||{})[e.id]?.s))));render(true);return}
+ if(a==='mark-invited')return save(()=>db.doc('events/'+e.id).update({invitedAt:Date.now()}),'Marked as sent');
+ if(a==='mark-lastcall')return save(()=>db.doc('events/'+e.id).update({lastCallAt:Date.now()}),'Marked as sent');
+ if(a==='mark-groups')return save(()=>db.doc('events/'+e.id).update({groupsSentAt:Date.now()}),'Marked as sent');
+ if(a==='auto'){const go=()=>setGroups(autoGroups(e,b.dataset.m));if((e.groups||[]).length)return confirmDlg('Replace the current groups?','Replace',go);return go()}
+ if(a==='manual')return setGroups(sizes(field(e).inn.length).map(()=>({ids:[]})));
+ if(a==='add-group')return setGroups([...(e.groups||[]),{ids:[]}]);
+ if(a==='rm-group')return setGroups((e.groups||[]).filter((_,i)=>i!==+b.dataset.g));
+ if(a==='clear-groups')return confirmDlg('Clear all tee groups?','Clear',()=>setGroups([]));
+});
+document.addEventListener('change',async ev=>{
+ const t=ev.target,a=t.dataset.act,e=S.events[view.id];
+ if(a==='year'){year=t.value;render(true);return}
+ if(t.id==='pmf'){pmf=t.value;$('#list').innerHTML=eventsList();return}
+ if(!e)return;
+ if(a==='status'){t.blur();await setStatus(t.dataset.p,t.value);render(true);return}
+ if(a==='inv-pick'||a==='lc-pick'){const s=(a==='inv-pick'?inviteTab.sel:inviteTab.lsel)[e.id];t.checked?s.add(t.dataset.p):s.delete(t.dataset.p);render(true);return}
+ if(a==='move'){if(t.value==='')return;const G=(e.groups||[]).map(g=>({ids:(g.ids||[]).filter(x=>x!==t.dataset.p)})),to=+t.value;if(to>=0)G[to].ids.push(t.dataset.p);t.blur();await setGroups(G);render(true);return}
+ if(a==='score'){const p=t.dataset.p,v=num(t.value),pl=S.players[p];await save(()=>db.doc('players/'+p).update({scores:{[e.id]:v==null?null:{g:v,h:hcp(pl)}}}),'Score saved');return}
+ if(a==='res'){const p=t.dataset.p,cur={...((e.results||{})[p]||{})};cur[t.dataset.k]=num(t.value)||0;await save(()=>db.doc('events/'+e.id).update({results:{[p]:cur}}),'Saved');return}
+});
+document.addEventListener('input',ev=>{
+ if(ev.target.id==='q'){q=ev.target.value;$('#list').innerHTML=eventsList()}
+ if(ev.target.id==='pq'){pq=ev.target.value;$('#plist').innerHTML=playersList()}
+});
+document.addEventListener('submit',async ev=>{if(ev.target.id==='deff'){ev.preventDefault();const fd=new FormData(ev.target);await save(()=>db.doc('rules/defaults').set({venue:fd.get('venue').trim(),time:fd.get('time')||'08:00',spots:Math.max(1,+fd.get('spots')||16),tees:fd.get('tees'),format:fd.get('format')}),'Defaults saved');return}
+ if(ev.target.id==='signin'){ev.preventDefault();const em=new FormData(ev.target).get('email').trim();const{error}=await sb.auth.signInWithOtp({email:em,options:{emailRedirectTo:APP_URL,shouldCreateUser:true}});toast(error?'Couldn’t send the link: '+error.message:'Check your email for the sign-in link');return}
+ if(ev.target.id!=='mef'||!mid())return;ev.preventDefault();await savePlayer(mid(),new FormData(ev.target),false);render(true)});
+
+/* ---------- data ---------- */
+route();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{
+ const C=window.GOLF_CONFIG||{};
+ if(!window.supabase||!C.SUPABASE_URL||/YOUR-/.test(C.SUPABASE_URL+C.SUPABASE_ANON_KEY)){S.err='The app isn’t connected to its database yet. Fill in config.js (see the guide).';render(true);return}
+ sb=window.supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY,{auth:{persistSession:true,detectSessionInUrl:true}});
+ const{data:{session}}=await sb.auth.getSession();
+ if(/access_token=|error_description=/.test(location.hash)){history.replaceState(null,'',APP_URL+'#me');route()}
+ if(session){me=session.user.id;myEmail=(session.user.email||'').toLowerCase();
+  const[o,a]=await Promise.all([sb.rpc('is_owner'),sb.rpc('is_admin')]);isOwner=!!o.data;isAdm=!!a.data;canEdit=admin()}
+ sb.auth.onAuthStateChange((ev,ss)=>{if((ev==='SIGNED_IN'&&!me&&ss)||(ev==='SIGNED_OUT'&&me))location.reload()});
+ db=createDb(sb);
+ const err=x=>e=>{console.error(x,e);S.err='Could not load '+x;render()};
+ const coll=(name,key,flag)=>db.collection(name).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]={...d.data(),id:d.id});S[key]=o;if(!s.metadata.fromCache)S[flag]=true;render()},err(name));
+ coll('events','events','le');coll('players','players','lp');
+ db.doc('rules/defaults').onSnapshot(s=>{S.defaults=s.exists?s.data():{};render()},()=>{});
+ db.doc('rules/tee').onSnapshot(s=>{S.rules=s.exists?{first:[],last:[],pairs:[],...s.data()}:{first:[],last:[],pairs:[]};render()},()=>{});
+ db.doc('config/app').onSnapshot(s=>{S.config=s.exists?{admins:[],...s.data()}:{admins:[]};render()},err('settings'));
+ if(admin())db.collection('contacts').onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());S.contacts=o;render()},err('contacts'));
+ render(true);
+})();
+}
+</script>
+</body>
+</html>
