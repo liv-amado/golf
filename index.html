@@ -386,6 +386,9 @@ function hcpHist(p){const H=(p&&p.hcpHist)||[];if(!H.length)return'';return`<det
 
 /* ---------- render ---------- */
 function busy(){const a=document.activeElement;return a&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.type!=='checkbox'}
+function renderKeepFocus(){setTimeout(renderKeepFocus0,30)}
+function renderKeepFocus0(){const a=document.activeElement,sel=a&&a.dataset&&a.dataset.act&&a.dataset.p?`[data-act="${a.dataset.act}"][data-p="${CSS.escape(a.dataset.p)}"]${a.dataset.k?`[data-k="${a.dataset.k}"]`:''}`:null;
+ render(true);if(sel){const n=$('#main').querySelector(sel);if(n){n.focus();try{n.select()}catch{}}}}
 function render(force){
  $('#navdef').hidden=!admin();
  document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===(view.name==='event'?'events':view.name)));
@@ -539,6 +542,9 @@ document.addEventListener('change',async ev=>{
  if(a==='res'){const p=t.dataset.p,cur={...((e.results||{})[p]||{})};cur[t.dataset.k]=num(t.value)||0;await save(()=>db.doc('events/'+e.id).update({results:{[p]:cur}}),'Saved');return}
 });
 document.addEventListener('input',ev=>{
+ {const t=ev.target;if(t.dataset&&t.dataset.act==='res'){const tb=t.closest('table');if(tb){let M=0,D=0;
+   for(const tr of tb.tBodies[0].rows){const c=tr.cells,m=num(tr.querySelector('[data-k=m]')?.value)||0,d=num(tr.querySelector('[data-k=d]')?.value)||0;M+=m;D+=d;c[c.length-2].textContent=money(d*DOT);c[c.length-1].innerHTML='<b>'+money(m+d*DOT)+'</b>'}
+   const f=tb.tFoot&&tb.tFoot.rows[0];if(f){const c=f.cells,n=c.length;c[n-4].textContent=money(M);c[n-3].textContent=D;c[n-2].textContent=money(D*DOT);c[n-1].textContent=money(M+D*DOT)}}}}
  if(ev.target.id==='q'){q=ev.target.value;$('#list').innerHTML=eventsList()}
  if(ev.target.id==='pq'){pq=ev.target.value;$('#plist').innerHTML=playersList()}
 });
