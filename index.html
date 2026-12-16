@@ -258,6 +258,66 @@ function scoreRows(e){
  return[...ids].filter(id=>S.players[id]).map(id=>{const p=S.players[id],s=(p.scores||{})[e.id],g=gross(s),h=s&&typeof s==='object'&&s.h!=null?+s.h:hcp(p),r=(e.results||{})[id]||{};
   return{id,p,g,h,net:g==null?null:Math.round((g-(h||0))*10)/10,m:+r.m||0,d:+r.d||0,dm:+r.dm||0}});
 }
+
+/* ---------- score upload ---------- */
+const IMP={};
+const loadJs=u=>loadJs[u]||(loadJs[u]=new Promise((ok,no)=>{const x=document.createElement('script');x.src=u;x.onload=ok;x.onerror=()=>{loadJs[u]=null;no(new Error('Could not load '+u))};document.head.appendChild(x)}));
+const normN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function matchName(raw){
+ const q=normN(raw);if(!q)return{pid:'',how:'none'};
+ const P=Object.entries(S.players).map(([id,p])=>({id,keys:[normN(fullName(p)),normN(p.nick),normN((p.first||'')+' '+(p.last||'').slice(0,1)),normN((p.first||'').slice(0,1)+' '+(p.last||''))].filter(Boolean),first:normN(p.first),last:normN(p.last)}));
+ const ex=P.filter(x=>x.keys.slice(0,2).includes(q));if(ex.length===1)return{pid:ex[0].id,how:'ok'};
+ const ini=P.filter(x=>x.keys.slice(2).includes(q));if(ini.length===1)return{pid:ini[0].id,how:'check'};
+ const one=P.filter(x=>x.first===q||x.last===q);if(one.length===1)return{pid:one[0].id,how:'check'};
+ let best=null,bd=99,tie=false;for(const x of P)for(const k of x.keys){const d=lev(q,k);if(d<bd){bd=d;best=x.id;tie=false}else if(d===bd&&best!==x.id)tie=true}
+ if(best&&!tie&&bd<=Math.max(1,Math.floor(q.length/5)))return{pid:best,how:'check'};
+ return{pid:'',how:'none'}}
+function parseLines(lines){
+ const out=[];
+ for(let l of lines){l=String(l||'').replace(/[|_]+/g,' ').trim();if(!l)continue;
+  const m=l.match(/^(.*?)[\s,;:\t=-]+(-?\d{1,3}(?:\.\d+)?)\s*$/);if(!m)continue;
+  let name=m[1].replace(/^\s*\d{1,2}\s*[.)]\s+/,'').replace(/^[\s,;:-]+|[\s,;:-]+$/g,'').trim();
+  if(!/[a-z]/i.test(name))continue;
+  const g=+m[2],mt=matchName(name);out.push({name,g,pid:mt.pid,how:mt.how,inc:true})}
+ return out}
+async function readScoresFile(e,file){
+ IMP[e.id]={busy:'Reading '+file.name+'…',rows:[]};render(true);
+ try{let lines=[];const nm=file.name.toLowerCase();
+  if(/\.(xlsx|xls|ods)$/.test(nm)){await loadJs('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');const wb=XLSX.read(await file.arrayBuffer());
+   for(const sn of wb.SheetNames)for(const r of XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,blankrows:false})){const c=r.filter(v=>v!==''&&v!=null).map(String);const nums=c.filter(v=>/^-?\d+(\.\d+)?$/.test(v.trim()));const txt=c.filter(v=>!/^-?\d+(\.\d+)?$/.test(v.trim()));if(nums.length&&txt.length)lines.push(txt.join(' ')+' '+nums[nums.length-1])}}
+  else if(file.type.startsWith('image/')||/\.(jpe?g|png|heic|webp)$/.test(nm)){
+   IMP[e.id].busy='Reading the photo. This can take 20–30 seconds…';render(true);
+   await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+   const r=await Tesseract.recognize(file,'eng');lines=r.data.text.split(/\r?\n/)}
+  else lines=(await file.text()).split(/\r?\n/);
+  const rows=parseLines(lines);
+  IMP[e.id]={rows,busy:'',src:file.name};
+  if(!rows.length)IMP[e.id].msg='No names with scores were found. Each line needs a name and a score, like “Richie 36”.';
+ }catch(err){console.error(err);IMP[e.id]={rows:[],busy:'',msg:'Couldn’t read that file. Try a CSV or Excel file, or paste the scores instead.'}}
+ render(true)}
+function importBox(e){
+ const st=IMP[e.id]||{};const S2=Object.entries(S.players).sort((a,b)=>byName(a[1],b[1]));
+ let h=`<details class="box" style="margin-bottom:14px" ${st.rows&&st.rows.length||st.busy||st.msg?'open':''}><summary><b>Upload scores from a file or photo</b></summary>
+ <p class="note">Use an Excel or CSV file, a photo of the score sheet, or paste the scores below. Each line needs a name and a score, like “Richie 36”. You’ll check the results before anything is saved.</p>
+ <div class="row"><label class="btn" style="cursor:pointer">Choose file or photo<input id="imp-file" type="file" accept=".csv,.txt,.xlsx,.xls,.ods,image/*" hidden></label></div>
+ <label for="imp-paste">Or paste names and scores</label><textarea id="imp-paste" style="min-height:90px" placeholder="Richie 36&#10;Plumber 34&#10;Don Lyons 31"></textarea><div class="row" style="margin-top:8px"><button data-act="imp-paste">Read pasted scores</button></div>`;
+ if(st.busy)h+=`<p class="note"><b>${esc(st.busy)}</b></p>`;
+ if(st.msg)h+=`<p class="note" style="color:#b3261e">${esc(st.msg)}</p>`;
+ if(st.rows&&st.rows.length){
+  const cnt={};st.rows.forEach(r=>{if(r.inc&&r.pid)cnt[r.pid]=(cnt[r.pid]||0)+1});
+  const bad=st.rows.filter(r=>r.inc&&(!r.pid||cnt[r.pid]>1||num(r.g)==null)).length,chk=st.rows.filter(r=>r.inc&&r.pid&&r.how==='check').length,ok=st.rows.filter(r=>r.inc&&r.pid&&num(r.g)!=null&&cnt[r.pid]===1).length;
+  h+=`<h3 style="margin:14px 0 6px">Check the results${st.src?' from '+esc(st.src):''}</h3>
+  <p class="note">${bad?`<span style="background:#fde2e1;padding:1px 6px;border-radius:6px">${bad} need${bad===1?'s':''} a player</span> `:''}${chk?`<span style="background:#fff3c4;padding:1px 6px;border-radius:6px">${chk} best guess${chk===1?'':'es'}, please check</span> `:''}Pick the right player for any highlighted row, fix scores, or untick rows to skip them.</p>
+  <div class="scroll"><table><thead><tr><th>Use</th><th>Name read</th><th>Player</th><th class="n">${isSF(e)?'Points':'Score'}</th></tr></thead><tbody>
+  ${st.rows.map((r,i)=>{const dup=r.pid&&cnt[r.pid]>1&&r.inc,col=!r.inc?'':(!r.pid||dup||num(r.g)==null)?'#fde2e1':r.how==='check'?'#fff3c4':'';
+   return`<tr style="${col?'background:'+col:''}${r.inc?'':';opacity:.5'}"><td><input type="checkbox" style="width:22px;min-height:22px" data-act="imp-inc" data-i="${i}" ${r.inc?'checked':''} aria-label="Use this row"></td><td>${esc(r.name)}${dup?'<div class="note">Same player picked twice</div>':''}</td>
+   <td><select data-act="imp-p" data-i="${i}" aria-label="Player for ${esc(r.name)}" style="min-width:170px"><option value="">— Not matched —</option>${S2.map(([id,p])=>`<option value="${esc(id)}" ${id===r.pid?'selected':''}>${esc(pname(p))}</option>`).join('')}</select></td>
+   <td class="n"><input type="number" inputmode="decimal" step="1" data-act="imp-g" data-i="${i}" value="${esc(r.g??'')}" style="width:90px" aria-label="Score for ${esc(r.name)}"></td></tr>`}).join('')}
+  </tbody></table></div>
+  <div class="row" style="margin-top:10px"><button class="pri" data-act="imp-save" ${ok?'':'disabled'}>Save ${ok} score${ok===1?'':'s'}</button><button class="ghost" data-act="imp-cancel">Cancel</button>${bad?'<span class="note">Rows still highlighted red are skipped.</span>':''}</div>`}
+ return h+'</details>'}
+
 function scoresTab(e){
  const ad=admin(),rows=scoreRows(e),sf=isSF(e),k=!sf&&rankNet?'net':'g',dir=sf?-1:1;
  rows.sort((a,b)=>(a[k]==null)-(b[k]==null)||dir*(a[k]-b[k])||pname(a.p).localeCompare(pname(b.p)));
@@ -265,7 +325,7 @@ function scoresTab(e){
  rows.forEach((r,i)=>r.pos=i);rows.sort((a,b)=>(b.m-a.m)||(a.pos-b.pos));
  const inp=(r,key,val,ok,step)=>ok?`<input type="number" inputmode="decimal" step="${step}" value="${val??''}" data-act="${key==='g'?'score':'res'}" data-k="${key}" data-p="${esc(r.id)}" aria-label="${key}">`:esc(val??'–');
  const T=rows.reduce((t,r)=>({m:t.m+r.m,d:t.d+r.d,dm:t.dm+r.dm}),{m:0,d:0,dm:0});
- return`<div class="row" style="justify-content:space-between;margin-bottom:8px"><p class="note" style="margin:0">${sf?'Sorted by winnings. Rank is by points (most points first).':'Sorted by winnings. Rank is by score (lowest first).'} ${ad?'You can enter scores and payouts.':'Scores are entered by the organizer.'}</p>
+ return`${ad?importBox(e):''}<div class="row" style="justify-content:space-between;margin-bottom:8px"><p class="note" style="margin:0">${sf?'Sorted by winnings. Rank is by points (most points first).':'Sorted by winnings. Rank is by score (lowest first).'} ${ad?'You can enter scores and payouts.':'Scores are entered by the organizer.'}</p>
  ${sf?'':`<div class="row"><span class="note">Rank by</span><button class="small ${rankNet?'':'pri'}" data-act="rank" data-v="0">Gross</button><button class="small ${rankNet?'pri':''}" data-act="rank" data-v="1">Net</button></div>`}</div>
  ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Rank</th><th>Player</th><th class="n">Hcp</th><th class="n">${sf?'Points':'Score'}</th>${sf?'':'<th class="n">Net</th>'}<th class="n">Winnings $</th><th class="n">Dots</th><th class="n">Dot $</th><th class="n">Total $</th></tr></thead><tbody>
  ${rows.map(r=>`<tr class="${r.rank===1?'first':''}"><td>${r.rank}</td><td>${esc(pname(r.p))}</td><td class="n">${esc(r.h??'–')}</td><td class="n">${inp(r,'g',r.g,ad,1)}</td>${sf?'':`<td class="n">${esc(r.net??'–')}</td>`}<td class="n">${ad?inp(r,'m',r.m||'',1,'0.01'):money(r.m)}</td><td class="n">${ad?inp(r,'d',r.d||'',1,1):r.d}</td><td class="n">${ad?inp(r,'dm',r.dm||'',1,'0.01'):money(r.dm)}</td><td class="n"><b>${money(r.m+r.dm)}</b></td></tr>`).join('')}
@@ -432,6 +492,12 @@ document.addEventListener('click',async ev=>{
  if(a==='rsvp-for'){const p=$('#rfor').value;if(p)return setRsvp(p,b.dataset.s);return}
  if(a==='inv-all'||a==='inv-none'){inviteTab.sel[e.id]=new Set(a==='inv-all'?Object.keys(S.players).filter(id=>mails(S.contacts[id]).length):[]);render(true);return}
  if(a==='lc-all'||a==='lc-none'||a==='lc-nr'){inviteTab.lsel[e.id]=new Set(Object.keys(S.players).filter(id=>mails(S.contacts[id]).length&&(a==='lc-all'||(a==='lc-nr'&&!(S.players[id].rsvp||{})[e.id]?.s))));render(true);return}
+ if(a==='imp-paste'){const rows=parseLines(($('#imp-paste').value||'').split(/\r?\n/));IMP[e.id]={rows,src:'',msg:rows.length?'':'No names with scores were found. Each line needs a name and a score, like “Richie 36”.'};render(true);return}
+ if(a==='imp-cancel'){delete IMP[e.id];render(true);return}
+ if(a==='imp-save'){const st=IMP[e.id];if(!st)return;const cnt={};st.rows.forEach(r=>{if(r.inc&&r.pid)cnt[r.pid]=(cnt[r.pid]||0)+1});
+  const go=st.rows.filter(r=>r.inc&&r.pid&&num(r.g)!=null&&cnt[r.pid]===1);b.disabled=true;
+  let n=0;try{for(const r of go){await db.doc('players/'+r.pid).update({scores:{[e.id]:{g:num(r.g),h:hcp(S.players[r.pid])}}});n++}toast('Saved '+n+' score'+(n===1?'':'s'));delete IMP[e.id]}catch(err){console.error(err);toast('Saved '+n+' of '+go.length+'. Couldn’t save the rest; try again.')}
+  render(true);return}
  if(a==='mark-invited')return save(()=>db.doc('events/'+e.id).update({invitedAt:Date.now()}),'Marked as sent');
  if(a==='mark-lastcall')return save(()=>db.doc('events/'+e.id).update({lastCallAt:Date.now()}),'Marked as sent');
  if(a==='mark-groups')return save(()=>db.doc('events/'+e.id).update({groupsSentAt:Date.now()}),'Marked as sent');
@@ -449,6 +515,8 @@ document.addEventListener('change',async ev=>{
  if(a==='status'){t.blur();await setStatus(t.dataset.p,t.value);render(true);return}
  if(a==='inv-pick'||a==='lc-pick'){const s=(a==='inv-pick'?inviteTab.sel:inviteTab.lsel)[e.id];t.checked?s.add(t.dataset.p):s.delete(t.dataset.p);render(true);return}
  if(a==='move'){if(t.value==='')return;const G=(e.groups||[]).map(g=>({ids:(g.ids||[]).filter(x=>x!==t.dataset.p)})),to=+t.value;if(to>=0)G[to].ids.push(t.dataset.p);t.blur();await setGroups(G);render(true);return}
+ if(t.id==='imp-file'){const f=t.files&&t.files[0];t.value='';if(f)await readScoresFile(e,f);return}
+ if(a==='imp-inc'||a==='imp-p'||a==='imp-g'){const r=IMP[e.id].rows[+t.dataset.i];if(a==='imp-inc')r.inc=t.checked;else if(a==='imp-p'){r.pid=t.value;r.how=t.value?'ok':'none'}else r.g=num(t.value);t.blur();render(true);return}
  if(a==='score'){const p=t.dataset.p,v=num(t.value),pl=S.players[p];await save(()=>db.doc('players/'+p).update({scores:{[e.id]:v==null?null:{g:v,h:hcp(pl)}}}),'Score saved');return}
  if(a==='res'){const p=t.dataset.p,cur={...((e.results||{})[p]||{})};cur[t.dataset.k]=num(t.value)||0;await save(()=>db.doc('events/'+e.id).update({results:{[p]:cur}}),'Saved');return}
 });
